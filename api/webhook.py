@@ -48,7 +48,7 @@ def main_keyboard(clicked: set[int]) -> dict:
         rows.append([{"text": btn_text, "callback_data": f"step:{idx}"}])
 
     rows.append([
-        {"text": "🍿 Забрать полный фильм", "callback_data": "verify"}
+        {"text": "🍿 Забрать фильм в 4K", "callback_data": "verify"}
     ])
     rows.append([
         {
@@ -90,11 +90,13 @@ class handler(BaseHTTPRequestHandler):
                     tg_call("sendMessage", {
                         "chat_id": chat_id,
                         "text": (
-                            "⚡ Мстители: Судный день — доступ почти открыт!\n\n"
-                            "Чтобы забрать версию из архива, поддержи проекты:\n"
-                            "1️⃣ Загляни по всем 3 ссылкам ниже\n"
+                            "⚡ Мстители: Судный день — версия в 4K готова к выдаче!\n\n"
+                            "🎥 Формат: 4K • полный архивный релиз\n"
+                            "🔒 Доступ защищён от пересылки\n\n"
+                            "Как открыть выдачу:\n"
+                            "1️⃣ Перейди по всем 3 ссылкам ниже\n"
                             "2️⃣ Нажми «Подтвердить шаг» под каждой\n"
-                            "3️⃣ Жми «Забрать полный фильм» 🍿"
+                            "3️⃣ Жми «Забрать фильм в 4K» 🍿"
                         ),
                         "reply_markup": main_keyboard(set()),
                     })
@@ -126,7 +128,7 @@ class handler(BaseHTTPRequestHandler):
                     if current == {0, 1, 2}:
                         tg_call("answerCallbackQuery", {
                             "callback_query_id": cq_id,
-                            "text": "🎬 Красавчик! Отправляю фильм…",
+                            "text": "🎬 Красавчик! Отправляю 4K-версию…",
                         })
                         res = tg_call("copyMessage", {
                             "chat_id": chat_id,
@@ -138,7 +140,7 @@ class handler(BaseHTTPRequestHandler):
                             tg_call("sendMessage", {
                                 "chat_id": chat_id,
                                 "text": (
-                                    "😅 Что-то пошло не так при отправке архива. "
+                                    "😅 Не удалось выдать файл 4K прямо сейчас. "
                                     "Попробуй ещё раз через пару секунд."
                                 ),
                             })
