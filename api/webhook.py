@@ -10,9 +10,9 @@ FILM_MESSAGE_ID = int(os.environ["FILM_MESSAGE_ID"])
 API_URL = f"https://api.telegram.org/bot{BOT_TOKEN}"
 
 TARGETS = [
-    ("1. @vira.studio.ai", "https://www.tiktok.com/@vira.studio.ai"),
-    ("2. @f_scenes", "https://www.tiktok.com/@f_scenes"),
-    ("3. @veshi_govoryat", "https://www.tiktok.com/@veshi_govoryat"),
+    ("@vira.studio.ai", "https://www.tiktok.com/@vira.studio.ai"),
+    ("@f_scenes", "https://www.tiktok.com/@f_scenes"),
+    ("@veshi_govoryat", "https://www.tiktok.com/@veshi_govoryat"),
 ]
 
 
@@ -37,18 +37,24 @@ def tg_call(method: str, payload: dict) -> dict:
 
 def main_keyboard(clicked: set[int]) -> dict:
     rows = []
-    for idx, (label, url) in enumerate(TARGETS):
-        mark = "✅ " if idx in clicked else "⬜ "
-        rows.append([{"text": f"{mark}{label}", "url": url}])
-        rows.append([
-            {"text": f"Подтвердить шаг {idx + 1}", "callback_data": f"step:{idx}"}
-        ])
+    for idx, (handle, url) in enumerate(TARGETS):
+        icon = "✅" if idx in clicked else "🎬"
+        rows.append([{"text": f"{icon} Открыть {handle}", "url": url}])
+        btn_text = (
+            f"✨ Шаг {idx + 1} засчитан"
+            if idx in clicked
+            else f"🔥 Подтвердить шаг {idx + 1}"
+        )
+        rows.append([{"text": btn_text, "callback_data": f"step:{idx}"}])
+
     rows.append([
-        {"text": "Проверить и получить фильм", "callback_data": "verify"}
+        {"text": "🍿 Забрать полный фильм", "callback_data": "verify"}
     ])
-    # Служебная строка хранит прогресс без внешней БД
     rows.append([
-        {"text": "—", "callback_data": f"state:{','.join(map(str, sorted(clicked)))}"}
+        {
+            "text": f"📊 Прогресс: {len(clicked)}/3",
+            "callback_data": f"state:{','.join(map(str, sorted(clicked)))}",
+        }
     ])
     return {"inline_keyboard": rows}
 
@@ -84,9 +90,11 @@ class handler(BaseHTTPRequestHandler):
                     tg_call("sendMessage", {
                         "chat_id": chat_id,
                         "text": (
-                            "Чтобы получить фильм, перейдите по всем 3 ссылкам, "
-                            "нажмите «Подтвердить шаг» под каждой и затем "
-                            "«Проверить и получить фильм»."
+                            "⚡ Мстители: Судный день — доступ почти открыт!\n\n"
+                            "Чтобы забрать версию из архива, поддержи проекты:\n"
+                            "1️⃣ Загляни по всем 3 ссылкам ниже\n"
+                            "2️⃣ Нажми «Подтвердить шаг» под каждой\n"
+                            "3️⃣ Жми «Забрать полный фильм» 🍿"
                         ),
                         "reply_markup": main_keyboard(set()),
                     })
@@ -111,14 +119,14 @@ class handler(BaseHTTPRequestHandler):
                     })
                     tg_call("answerCallbackQuery", {
                         "callback_query_id": cq_id,
-                        "text": f"Шаг {idx + 1} подтверждён",
+                        "text": f"🔥 Шаг {idx + 1} отмечен!",
                     })
 
                 elif data == "verify":
                     if current == {0, 1, 2}:
                         tg_call("answerCallbackQuery", {
                             "callback_query_id": cq_id,
-                            "text": "Доступ открыт, отправляю фильм…",
+                            "text": "🎬 Красавчик! Отправляю фильм…",
                         })
                         res = tg_call("copyMessage", {
                             "chat_id": chat_id,
@@ -129,17 +137,26 @@ class handler(BaseHTTPRequestHandler):
                         if not res.get("ok"):
                             tg_call("sendMessage", {
                                 "chat_id": chat_id,
-                                "text": "Не удалось выдать файл. Попробуйте позже.",
+                                "text": (
+                                    "😅 Что-то пошло не так при отправке архива. "
+                                    "Попробуй ещё раз через пару секунд."
+                                ),
                             })
                     else:
                         missing = 3 - len(current)
                         tg_call("answerCallbackQuery", {
                             "callback_query_id": cq_id,
-                            "text": f"Отказ: подтвердите все 3 кнопки (осталось {missing})",
+                            "text": (
+                                f"⛔ Рано! Подтверди ещё {missing} "
+                                f"{'шаг' if missing == 1 else 'шага'}."
+                            ),
                             "show_alert": True,
                         })
                 else:
-                    tg_call("answerCallbackQuery", {"callback_query_id": cq_id})
+                    tg_call("answerCallbackQuery", {
+                        "callback_query_id": cq_id,
+                        "text": f"📊 Подтверждено: {len(current)} из 3",
+                    })
 
         except Exception as e:
             print(f"Webhook error: {e}")
@@ -147,4 +164,4 @@ class handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.end_headers()
         self.wfile.write(b"ok")
-      
+        
